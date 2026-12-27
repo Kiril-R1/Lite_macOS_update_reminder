@@ -1,107 +1,86 @@
 # Lite macOS Update Reminder
 
-Lite macOS Update Reminder is a script for deployment through Jamf Pro. It displays a swiftDialog reminder for a macOS update deadline declared by a Jamf Pro Blueprint using Apple's Declarative Device Management (DDM).
+A lightweight [swiftDialog](https://github.com/swiftDialog/swiftDialog) reminder for Macs managed with Jamf Pro. It shows users their macOS update deadline and gives them a shortcut to Software Update.
 
-> **Required workflow:** This script is designed for DDM software update enforcement deployed through a Jamf Pro Blueprint's **Software Updates** component. It does not configure the Blueprint, create a DDM declaration, download or install the update, or enforce the deadline. Other update-enforcement workflows are not supported by this project.
+**Jamf Pro sets the deadline. This script only displays it.** The script requires a Jamf Pro Blueprint that uses the **Software Updates** component to enforce an update through Apple's Declarative Device Management (DDM). It does not download, install, or enforce macOS updates.
 
-## What it does
+**The Jamf Pro policy controls how often the script runs.** For daily reminders, set the policy's execution frequency to **Once every day**.
 
-The script checks for an available macOS update and reads DDM-related entries in `/var/log/install.log` to determine the target version and enforcement deadline. If an update is pending and the deadline can be resolved, it displays the deadline in a swiftDialog window with the screen behind it blurred. The user can choose **Open Software Update** or **Remind Me Tomorrow**.
+[View the script](./lite_macOS_update_reminder.sh) · [Deployment guide and troubleshooting](https://github.com/Kiril-R1/Lite_macOS_update_reminder/wiki) · [Dialog preview](./wiki/images/reminder-dialog-preview.png)
 
-The script does not display a reminder if no applicable update/deadline is found, the Mac already meets the resolved DDM version and build, or the enforcement deadline has passed without a usable future padded deadline. See [Behavior and limitations](#behavior-and-limitations).
+## What users see
 
-## Requirements
+![macOS update reminder showing a sample deadline and the Remind Me Tomorrow and Open Software Update buttons](./wiki/images/reminder-dialog-preview.png)
 
-- Jamf Pro with Blueprints and the **Software Updates** component available and configured.
-- Target Macs enrolled in Jamf Pro, eligible for the selected DDM update, and in scope for the deployed Blueprint.
-- swiftDialog installed at `/usr/local/bin/dialog` by default. If it is installed elsewhere, update `DIALOG_BIN`; to install it automatically when missing, configure `JAMF_EVENT_SWIFT_DIALOG` with the custom trigger for its Jamf installer policy.
-- A logged-in user to display the dialog.
+When an update is pending and the script finds a future enforcement deadline, it displays the date and time with two options:
 
-Blueprint availability, eligibility requirements, and supported enforcement options can vary by Jamf Pro and macOS version. Check Jamf's current [Software Updates component documentation](https://learn.jamf.com/r/en-US/jamf-pro-blueprints-configuration-guide/Configuring_the_Software_Updates_Component) for requirements specific to your environment.
+- **Open Software Update** opens **System Settings > General > Software Update**.
+- **Remind Me Tomorrow** closes the dialog without changing the deadline. The next reminder depends on the Jamf policy schedule, not a timer in the script.
 
-## Deployment
+## Deploy with Jamf Pro
 
-### 1. Configure and deploy the DDM Blueprint
+1. **Set the update deadline.** In a Jamf Pro Blueprint, configure the [Software Updates component](https://learn.jamf.com/r/en-US/jamf-pro-blueprints-configuration-guide/Configuring_the_Software_Updates_Component) with the target macOS version and enforcement deadline. Deploy the Blueprint to a pilot group of enrolled Macs.
+2. **Prepare swiftDialog.** Create a Jamf policy that installs swiftDialog and assign it a **Custom** trigger. Enter that trigger name in `JAMF_EVENT_SWIFT_DIALOG` so the script can install or restore swiftDialog when needed.
+3. **Configure the script.** Review **ADMIN SETTINGS** in [lite_macOS_update_reminder.sh](./lite_macOS_update_reminder.sh), then upload the script to Jamf Pro.
+4. **Schedule the reminder.** Create a computer policy, add the script to the **Scripts** payload, and scope it to the same pilot group. Set the trigger to **Recurring Check-in** and the execution frequency to **Once every day**.
+5. **Verify before expanding the scope.** Run the policy on a pilot Mac with a logged-in user and a pending update. Compare the displayed deadline with the Blueprint and confirm that reminders stop after the Mac meets the target version and build.
 
-Configure DDM enforcement before deploying the reminder script:
+## Configuration
 
-1. In Jamf Pro, create or edit a Blueprint.
-2. Add the **Software Updates** component.
-3. Choose an enforcement option available in your environment, such as a specific OS version and time or the latest OS version with an enforcement period.
-4. Configure the target version and enforcement timing according to your organization's update policy.
-5. Scope the Blueprint to a pilot group of eligible Macs and deploy it.
-6. Confirm the Blueprint is deployed to a test Mac and that its DDM declaration is active before testing this script.
+The script checks for swiftDialog on every run. If the executable is missing, it runs the configured installer policy and checks again. If no trigger is configured or installation fails, the script exits with an error.
 
-**Software Updates is required.** Configure it to specify the target macOS version and the deadline for installing it. The script reads this DDM declaration to show the deadline reminder.
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `JAMF_EVENT_SWIFT_DIALOG` | Empty | Custom trigger for the swiftDialog installer policy. |
+| `DIALOG_BIN` | `/usr/local/bin/dialog` | Change only if swiftDialog is installed elsewhere. |
+| `JAMF_BIN` | `/usr/local/bin/jamf` | Change only if the Jamf binary is installed elsewhere. |
+| `TEST_MODE` | `false` | Set to `true` to preview the dialog with a mock deadline. |
+| `USE_BANNER` | `true` | Set to `false` to skip all banner handling. |
+| `BRAND_IMAGE_URL` | Empty | HTTPS URL for a banner image. Takes priority over the local file. |
+| `BRAND_IMAGE_PATH` | Empty | Full path to a local PNG or JPG on the Mac. |
+| `JAMF_EVENT_BRAND_IMAGE` | Empty | Custom trigger for a policy that installs the local banner. |
 
-The **Software Update Settings** component is unrelated to this script. Configure it independently according to your organization's needs; the script does not read or depend on it directly.
+### Optional banner
 
-### 2. Configure the script
+If the URL is unavailable or does not return an image, the script tries the existing local file. It runs the banner installer policy **only when no URL is configured** and the specified local file is missing. If no image is available, the reminder still appears without a banner.
 
-Before uploading `OS_update_reminder.sh` to Jamf Pro, edit the **ADMIN SETTINGS** section near the top of the file:
+### Preview and customize the dialog
 
-| Variable | Configuration |
-|---|---|
-| `USE_BANNER` | Set to `true` to enable optional banner handling, or `false` to disable it. |
-| `BRAND_IMAGE_PATH` | Optional local PNG or JPG path. Used if no URL is configured, or as fallback when the URL cannot be used. |
-| `BRAND_IMAGE_URL` | Optional HTTPS URL for a PNG or JPG image. When set, the script tries it before the local file. |
-| `JAMF_EVENT_SWIFT_DIALOG` | Custom trigger for a Jamf policy that installs swiftDialog when it is missing. Leave empty if swiftDialog is already installed. |
-| `JAMF_EVENT_BRAND_IMAGE` | Optional custom trigger for a Jamf policy that installs the local image at `BRAND_IMAGE_PATH`. |
-| `TEST_MODE` | Set to `true` for a mock-deadline preview; set to `false` for normal operation. |
-| `DIALOG_BIN` | Path to the swiftDialog executable. |
-| `JAMF_BIN` | Path to the Jamf binary used to invoke custom-trigger policies. |
+Set `TEST_MODE=true` on a test Mac to preview the wording, buttons, and banner. Test mode skips the update and DDM checks but still checks for swiftDialog and waits for a logged-in user.
 
-#### Banner behavior
+To change the layout or wording, follow the **DIALOG APPEARANCE** notes in the script. Keep `${deadlineMessage}` where the deadline should appear. See the [swiftDialog documentation](https://github.com/swiftDialog/swiftDialog/wiki) for supported options.
 
-- Set `USE_BANNER=false` to skip banner setup and show the dialog without an image.
-- With `USE_BANNER=true` and a usable URL, the URL image is used.
-- If the URL is unavailable or does not return an image, the script uses `BRAND_IMAGE_PATH` if that local file exists. Otherwise, it continues without a banner.
-- When `BRAND_IMAGE_URL` is empty, the script uses the local image if it exists. If the file is missing and both `BRAND_IMAGE_PATH` and `JAMF_EVENT_BRAND_IMAGE` are set, it runs the corresponding Jamf custom-trigger policy to install the image. If no image is available afterward, the reminder appears without a banner.
-- All banner settings and the banner installer event can be left empty when the banner is disabled or not needed.
+**Restore `TEST_MODE=false` before testing a real deadline or deploying to users.**
 
-#### Optional installer policies
+## When no reminder appears
 
-If swiftDialog is not preinstalled, create a Jamf policy that installs it and assign the policy a **Custom** trigger. Put the exact trigger name in `JAMF_EVENT_SWIFT_DIALOG`. If swiftDialog is missing and this variable is empty, the script exits with an error.
+- **No pending update:** If `softwareupdate -l` lists no macOS update, the script checks for an applicable DDM declaration before exiting. It also skips reminders if the Mac already meets the target version and build or if the first matching update is a Background Security Improvement.
+- **Missing or conflicting deadline:** The script reads only the current `/var/log/install.log`, not rotated or archived logs. If it cannot identify a valid deadline, it does not display a reminder.
+- **Past deadline:** The script waits up to five minutes for a revised enforcement date in the log. If it finds no future date, it exits without showing the dialog.
+- **No logged-in user:** The script waits up to four hours for a user to log in before exiting with an error.
 
-For a local banner, an optional Jamf policy can install the image at `BRAND_IMAGE_PATH`. Assign it a **Custom** trigger and put that exact trigger name in `JAMF_EVENT_BRAND_IMAGE`.
+Check the Jamf policy log and the [troubleshooting guide](https://github.com/Kiril-R1/Lite_macOS_update_reminder/wiki#troubleshooting) if you expected a reminder.
 
-### 3. Create the reminder policy
+## Inspiration
 
-1. Upload the configured script to Jamf Pro.
-2. Create a computer policy and add the script in its **Scripts** payload.
-3. In **General**, select **Recurring Check-in** as the trigger.
-4. Set the execution frequency to **Once every day**.
-5. Scope the policy to the pilot Macs that receive the DDM Blueprint.
-6. Enable the policy and inspect its execution logs after the Macs check in.
+This script was inspired by Dan K. Snelson's **DDM OS Reminder**, a more robust project with an MDM-agnostic workflow.
 
-The policy runs at an eligible recurring check-in, not at a guaranteed exact time. See Jamf's [policy creation documentation](https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Creating_a_Policy).
+**DDM OS Reminder:** [Blog post](https://snelson.us/2026/10/ddm-os-reminder-5-0-0/) · [GitHub repository](https://github.com/dan-snelson/DDM-OS-Reminder)
 
-## Testing
+I needed a lighter-weight, simpler solution tailored to Jamf Pro, so I wrote this script.
 
-### Preview the dialog
+## License
 
-1. Set `TEST_MODE=true` and deploy to a test Mac with a logged-in user.
-2. Verify the dialog text, layout, buttons, and optional banner.
-3. Set `TEST_MODE=false` and update the Jamf policy before normal deployment.
-
-Test mode skips the update-availability and DDM-deadline checks and uses a mock deadline. It does **not** test whether the Blueprint is deployed or whether a real DDM deadline can be read. The script still checks swiftDialog, handles the banner settings, and waits for a logged-in user.
-
-## Behavior and limitations
-
-- After checking that swiftDialog is installed, the script checks for a macOS update before handling the banner or logged-in user. If no macOS update title is found, it tries to resolve a DDM declaration from the log; if neither check identifies a pending update, it exits without showing a reminder. `TEST_MODE=true` skips these update and DDM checks.
-- The script reads matching DDM-related lines from the current `/var/log/install.log`. It does not read rotated or archived install logs.
-- A deployed Blueprint alone does not guarantee that the script can resolve a deadline. The declaration must apply to the Mac and produce log entries that the script recognizes.
-- If the deadline has passed, the script checks for a future padded enforcement date in the current log. It waits up to approximately five minutes for one to appear; without a usable future date, it exits without showing the dialog.
-- A Mac that meets the resolved DDM version/build does not receive a reminder.
-- The script waits up to four hours for a logged-in user.
-- swiftDialog is required even if the banner is disabled.
-
-## Customizing the dialog
-
-The **DIALOG APPEARANCE** notes near the top of the script describe the swiftDialog options in the **Display dialog** section near the bottom. That section controls the message, message font size/color, appearance, window dimensions, and button labels. Keep `${deadlineMessage}` in the message where the resolved deadline should appear.
-
-See the [swiftDialog documentation](https://github.com/swiftDialog/swiftDialog/wiki) for its supported options.
+Copyright (c) 2026 Kiril Rakov. This project is licensed under the [MIT License](./LICENSE). Include the copyright and permission notices when distributing copies or substantial portions of the software.
 
 ## Disclaimer
 
-This script is free to use, modify, and share. It is provided “as is,” without warranties of any kind. Use it at your own risk. Review and test it in a non-production environment before deploying it. The author accepts no responsibility or liability for consequences arising from its use.
+This script is provided “as is,” without express or implied warranties, including warranties of merchantability, fitness for a particular purpose, and non-infringement.
+
+To the fullest extent permitted by applicable law, the author disclaims liability for damages arising from the use, modification, deployment, or inability to use this script, including data loss, system failures, unintended restarts, service interruptions, and business disruption.
+
+**Use at your own risk.** You are responsible for reviewing and testing the script in a non-production environment before deployment and for complying with applicable laws and your organization's policies. Verify the displayed deadline against the Jamf Pro Blueprint before deploying broadly.
+
+Compatibility with current or future versions of macOS, Jamf Pro, and swiftDialog is not guaranteed. The author has no obligation to provide maintenance, updates, or technical support.
+
+This is an independent community project. It is not affiliated with, endorsed by, or supported by Apple, Jamf, or the developers of swiftDialog.

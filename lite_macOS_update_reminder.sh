@@ -17,15 +17,14 @@
 
 # Created by: Kiril Rakov
 
-# Disclaimer: This script is free for anyone to use, modify, and share.
-#             It is provided "as is", without warranties of any kind. Use it at your own risk. 
-#             Review and test it in a non-production environment before deploying it. 
-#             The author accepts no responsibility or liability for consequences arising from its use. Use it at your own risk,
-#             and test it in a non-production environment before deploying it.
+# Copyright (c) 2026 Kiril Rakov
+# SPDX-License-Identifier: MIT
+# Provided "as is" without warranty. See LICENSE for terms and limitations of liability.
+# Review and test in a non-production environment before deployment.
 
 ##############################################################################
 # DIALOG APPEARANCE - how to customize the window (optional)
-##############################################################################
+#
 # To change the look or wording, edit the swiftDialog options in the "Display dialog"
 # section at the bottom of this script.
 #

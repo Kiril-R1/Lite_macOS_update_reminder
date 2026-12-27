@@ -1,6 +1,6 @@
 #!/bin/zsh
 
-# Description: This script reminds users to install an available macOS update before its enforcement deadline.
+# Description: Lite macOS Update Reminder reminds users to install an available macOS update before its enforcement deadline.
 # The deadline comes from Apple's Declarative Device Management (DDM), so DDM software update enforcement
 # must be present on the Mac. The script reads the DDM declaration from /var/log/install.log.
 # If the user chooses to open Software Update, it will launch the Software Update preference pane.
@@ -58,7 +58,7 @@ USE_BANNER=true
 # Full path to a local png/jpg. Also used as the fallback if the URL fails.
 BRAND_IMAGE_PATH="" 
 # https link to a png/jpg. Optional: takes priority over BRAND_IMAGE_PATH.
-BRAND_IMAGE_URL="" 
+BRAND_IMAGE_URL="" # Test URL: https://placehold.co/850x150/1f4e79/ffffff.png?text=TEST+BANNER+-+850x150
 
 # --- Jamf policy custom event triggers ---
 # Installs swiftDialog. Runs when DIALOG_BIN is missing.
@@ -72,7 +72,7 @@ TEST_MODE=false
 
 # --- Tool paths (change only if installed elsewhere) ---
 DIALOG_BIN="/usr/local/bin/dialog"
-JAMF_BIN="/usr/local/bin/jamf"
+JAMF_BIN="/usr/local/bin/jamf" # Default Jamf bin location, do not change unless Jamf is installed elsewhere.
 
 ##############################################################################
 # END OF ADMIN SETTINGS - below this line, edit only the dialog appearance options (optional)

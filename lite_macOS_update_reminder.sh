@@ -678,7 +678,7 @@ loggedInUID=$(/usr/bin/id -u "${loggedInUser}")
     --width 870 \
     --height 390 \
     --button1text "Open Software Update" \
-    --button2text "Remind Me Later"
+    --button2text "Remind Me Tomorrow"
 
 exitCode=$?
 
@@ -686,7 +686,7 @@ case "${exitCode}" in
     0)  # User clicked "Open Software Update"
         /bin/launchctl asuser "${loggedInUID}" /usr/bin/open "x-apple.systempreferences:com.apple.preferences.softwareupdate"
         ;;
-    2)  # User clicked "Remind Me Later"
+    2)  # User clicked "Remind Me Tomorrow"
         exit 0
         ;;
     *)  # Other (dismissed, etc.)

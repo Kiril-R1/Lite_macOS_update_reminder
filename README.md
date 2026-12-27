@@ -6,7 +6,7 @@ Lite macOS Update Reminder is a script for deployment through Jamf Pro. It displ
 
 ## What it does
 
-The script checks for an available macOS update and reads DDM-related entries in `/var/log/install.log` to determine the target version and enforcement deadline. If an update is pending and the deadline can be resolved, it displays the deadline in a swiftDialog window with the screen behind it blurred. The user can choose **Open Software Update** or **Remind Me Later**.
+The script checks for an available macOS update and reads DDM-related entries in `/var/log/install.log` to determine the target version and enforcement deadline. If an update is pending and the deadline can be resolved, it displays the deadline in a swiftDialog window with the screen behind it blurred. The user can choose **Open Software Update** or **Remind Me Tomorrow**.
 
 The script does not display a reminder if no applicable update/deadline is found, the Mac already meets the resolved DDM version and build, or the enforcement deadline has passed without a usable future padded deadline. See [Behavior and limitations](#behavior-and-limitations).
 

@@ -79,9 +79,9 @@ The policy runs at an eligible recurring check-in, not at a guaranteed exact tim
 4. If the Mac already meets the resolved version/build, it exits without a reminder.
 5. If the deadline is in the future, it prepares the dialog. If the deadline has passed, it looks for a future padded enforcement date, waiting up to about five minutes for one to appear. If no usable future date is found, it exits without displaying the dialog.
 6. It selects the optional banner and waits for a logged-in user. The wait for a user can last up to four hours.
-7. It displays the deadline and the **Open Software Update** and **Remind Me Later** buttons.
+7. It displays the deadline and the **Open Software Update** and **Remind Me Tomorrow** buttons.
 
-**Open Software Update** opens the macOS Software Update settings. **Remind Me Later** closes the current dialog; the next reminder depends on the Jamf policy's next eligible run.
+**Open Software Update** opens the macOS Software Update settings. **Remind Me Tomorrow** closes the current dialog; the next reminder depends on the Jamf policy's next eligible run.
 
 ## Test before broad deployment
 
